@@ -28,10 +28,7 @@ dev = [
 line-length = 120
 target-version = "py311"
 extend-exclude = [
-    "reports",
-    "data",
-    "weights",
-    "downloads",
+    "reports"
 ]
 
 [tool.ruff.lint]
