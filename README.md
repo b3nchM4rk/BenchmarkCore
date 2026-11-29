@@ -1,19 +1,8 @@
-# Optimizer Benchmark Suite [![Flake8 Linting](https://github.com/Dnafivuq/golem_template/actions/workflows/lint.yml/badge.svg)](https://github.com/Dnafivuq/golem_template/actions/workflows/lint.yml) [![Pytest](https://github.com/Dnafivuq/golem_template/actions/workflows/test.yml/badge.svg)](https://github.com/Dnafivuq/golem_template/actions/workflows/test.yml) <a target="_blank" href="https://cookiecutter-data-science.drivendata.org/"><img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" /></a>
-
-## MLinPL 2026 Conference Poster
-
-<img src="poster.png" alt="Podgląd plakatu" width="50%">
-
-## 1. Overview
+# 1. Overview
 
 This repository contains a benchmark suite for testing, comparing, and analyzing various optimization algorithms (e.g., Adam, SGD, CMA-ES, Differential Evolution) on different datasets and neural network models using PyTorch. The framework tracks metrics like gradient evaluations, database reaches, and standard loss/accuracy over time, providing a comprehensive toolkit to evaluate the efficiency and convergence of both gradient-based and gradient-free optimizers. It is designed to be modular and independent dependency-wise, which yields simple addition of custom optimization algorithms, new datasets, and seamless swapping of neural network architectures for cross-comparison.
 
-## 2. Installation & Setup
-
-> **Running the web control plane?** See **[docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md)**.
-> It covers generating your own `.env` (no secret needs to be sent to you),
-> starting the stack, seeding real measured runs, and what does not work
-> without cluster access. The steps below cover the benchmark CLI only.
+## 2. Installation
 
 To get started with this project, follow these steps:
 
@@ -44,7 +33,7 @@ To get started with this project, follow these steps:
 
 ## 3. Running the Benchmark
 
-You can run benchmarks using the `benchmark_core.optimization_engine.run_benchmark` module.
+You can run benchmarks using the `src.benchmark_core.optimization_engine.run_benchmark` module.
 
 ### Running a single optimizer
 
@@ -93,31 +82,28 @@ Add the `--plot` flag to generate comparison and performance plots. By default, 
 
 ```text
 ├── README.md              <- The top-level README for developers using this project.
-├── docker-compose.yml     <- The web control plane and the queue services.
-├── docs/LOCAL_SETUP.md    <- Long-form setup, including the secret taxonomy.
-├── downloads/             <- Run artifacts, reachable only through the artifact browser.
-├── reports/               <- Generated plots and analysis artifacts.
-├── scripts/               <- Environment bootstrap, lint baseline, broker definitions.
-├── src/                   <- Source code for use in this project.
-│   ├── benchmark_core/    <- The engine.
-│   │   ├── datasets/      <- Registry: discovers the dataset files in datasets/data/.
-│   │   ├── dataset_files.py <- Reading and writing a dataset file.
-│   │   ├── networks/      <- Preset networks for every dataset, custom/ for per-dataset ones.
-│   │   ├── metrics/       <- Stop conditions, stop reasons and budget tracking.
-│   │   ├── optimization_engine/  <- Evaluator, runner, optimizer protocols, optimizers.
-│   │   └── plotting/      <- Plot generation and analyzer modules.
-│   ├── db/                <- initdb schemas and forward-only numbered migrations.
-│   ├── frontend/          <- The previous Streamlit interface.
-│   ├── shared/            <- Connectors and interfaces shared by the queue services.
-│   ├── task_queue/        <- Worker, poller and downloader for the compute backend.
-│   └── web/               <- FastAPI control plane and the React SPA it serves.
-├── tools/local_backend/   <- Development-only CPU runner and database seeder.
+├── data/private/          <- Raw datasets, never committed (git-ignored).
+│   ├── csv/               <- Raw CSV files.
+│   ├── prepare/           <- prepare/<id>.py: prepare(df) -> (X, y) for each dataset.
+│   └── manifest.toml      <- Which datasets scripts/prepare_datasets.py builds.
+├── docs/                  <- Additional documentation.
+├── reports/               <- Generated metrics (CSV) and plots of benchmark runs.
+├── scripts/
+│   └── prepare_datasets.py <- Turns the raw data into the dataset files the engine discovers.
+├── src/
+│   └── benchmark_core/    <- The engine.
+│       ├── datasets/      <- Registry: discovers the dataset files in datasets/data/.
+│       ├── dataset_files.py <- Reading and writing a dataset file.
+│       ├── networks/      <- Preset networks for every dataset, custom/ for per-dataset ones.
+│       ├── metrics/       <- Stop conditions, stop reasons and budget tracking.
+│       ├── optimization_engine/  <- CLI (run_benchmark), evaluator, runner, optimizer protocols, optimizers.
+│       ├── plotting/      <- Plot generation and analyzer modules.
+│       ├── run_result.py  <- result.json manifest of a finished run.
+│       ├── seeding.py     <- Random seeding of every run.
+│       └── custom_logging.py <- Training log written as CSV to reports/.
+├── tests/                 <- Unit tests (pytest).
 └── pyproject.toml         <- Project metadata, dependencies, and tool configuration.
 ```
-
-The engine imports as `benchmark_core.*`, which `uv sync` puts on the path by
-installing this project; outside a synced environment put `src/` on
-`PYTHONPATH`.
 
 ## 5. Adding a New Optimizer
 
