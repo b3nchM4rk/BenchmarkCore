@@ -21,7 +21,7 @@ from benchmark_core.datasets import DATA_SETS
 from benchmark_core.optimization_engine import BenchmarkRunner, StopCondition
 from benchmark_core.optimization_engine.optimizers import BUILTIN_OPTIMIZERS
 from benchmark_core.plotting.benchmark_analyzer import BenchmarkAnalyzer
-from shared.run_result import RunResult
+from benchmark_core.run_result import RunResult
 
 
 def main():
