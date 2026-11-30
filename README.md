@@ -1,6 +1,8 @@
 # 1. Overview
 
-This repository contains a benchmark suite for testing, comparing, and analyzing various optimization algorithms (e.g., Adam, SGD, CMA-ES, Differential Evolution) on different datasets and neural network models using PyTorch. The framework tracks metrics like gradient evaluations, database reaches, and standard loss/accuracy over time, providing a comprehensive toolkit to evaluate the efficiency and convergence of both gradient-based and gradient-free optimizers. It is designed to be modular and independent dependency-wise, which yields simple addition of custom optimization algorithms, new datasets, and seamless swapping of neural network architectures for cross-comparison.
+This repository contains a benchmark suite for testing, comparing, and analyzing various optimization algorithms (e.g., Adam, SGD, CMA-ES, Differential Evolution) on different datasets and neural network models using PyTorch.
+The framework tracks metrics like gradient evaluations, database reaches, and standard loss/accuracy over time, providing a comprehensive toolkit to evaluate the efficiency and convergence of both gradient-based and gradient-free optimizers.
+It is designed to be modular and independent dependency-wise, which yields simple addition of custom optimization algorithms, new datasets, and seamless swapping of neural network architectures for cross-comparison.
 
 ## 2. Installation
 
@@ -9,8 +11,8 @@ To get started with this project, follow these steps:
 1. **Clone the repository**
 
    ```sh
-   git clone <repository-url>
-   cd projekt-benchmark
+   git clone https://github.com/loss-benchmark/OptiMark-Core
+   cd OptiMark-Core
    ```
 
 2. **Install dependencies**
@@ -18,7 +20,6 @@ To get started with this project, follow these steps:
    Using **uv** (recommended):
    ```sh
    uv sync               # core dependencies
-   uv sync --extra ci    # + flake8, pytest
    ```
 
    Using **pip**:
@@ -28,57 +29,58 @@ To get started with this project, follow these steps:
    .venv\Scripts\activate      # Windows
 
    pip install -e .            # core dependencies
-   pip install -e .[ci]        # + flake8, pytest
    ```
 
-## 3. Running the Benchmark
+## 3. Getting started
 
 You can run benchmarks using the `src.benchmark_core.optimization_engine.run_benchmark` module.
 
-### Running a single optimizer
+examples:
 
 ```sh
-    uv run -m benchmark_core.optimization_engine.run_benchmark --dataset ds01 --optimizer my_optimizer
+uv run -m benchmark_core.optimization_engine.run_benchmark --dataset student_performance --optimizer numpy_adam --max-epochs 10
 ```
-
-### Comparing multiple optimizers
 
 ```sh
-    uv run -m benchmark_core.optimization_engine.run_benchmark --dataset ds02 --optimizer adam sgd cma-es
+uv run -m benchmark_core.optimization_engine.run_benchmark 
+    --dataset credit_score 
+    --model light medium 
+    --optimizer numpy_adam numpy_sgd_momentum numpy_cma-es 
+    --max-epochs 20 
+    --max-db-reaches 500000 
+    --max-gradients 10000 
+    --batch-size 64 
+    --seed 123 
+    --plot
 ```
 
-### Using a specific model architecture
-
-```sh
-    uv run -m benchmark_core.optimization_engine.run_benchmark --dataset ds01 --model heavy --optimizer adam
+### Arguments
+To check all possible argument please run
 ```
-
-Add the `--plot` flag to generate comparison and performance plots. By default, they are saved to `reports/model_analysis`.
-
-```sh
-    uv run -m benchmark_core.optimization_engine.run_benchmark --dataset ds03 --optimizer adam sgd cma-es --max-epochs 10 --max-gradients 100000 --plot
+uv run -m benchmark_core.optimization_engine.run_benchmark --help
 ```
+output:
+  -h, --help            
+  --dataset {credit_score,student_performance}
+  --model MODEL [MODEL ...]
+                        Model architecture(s) to use (default: ['light'])
+  --optimizer OPTIMIZER [OPTIMIZER ...]
+                        Path to custom optimizer file or builtin name
+  --max-gradients MAX_GRADIENTS
+  --max-db-reaches MAX_DB_REACHES
+  --max-epochs MAX_EPOCHS
+  --max-steps MAX_STEPS
+  --batch-size BATCH_SIZE
+  --seed SEED
+  --plot                Add the `--plot` flag to generate comparison and performance plots, saved in the run's folder.
+  --verbose-ipc         Enable verbose IPC pipe and shared memory logging
 
-### Comparing multiple models and optimizers simultaneously
+Every run gets its own folder `reports/<first optimizer>-<dataset>-<YYYYMMDD-HHMMSS-microseconds>/` with one CSV of
+metrics per optimizer and model (`<optimizer>-<model>.csv`) and, with `--plot`, the comparison plots.
 
-```sh
-	uv run -m benchmark_core.optimization_engine.run_benchmark --dataset ds01 --model light medium heavy --optimizer adam sgd cma-es
-```
 
-### Available Arguments/Parameters
 
-- `--dataset`: Id of a dataset (required), e.g. `ds01`. The choices are the dataset files found in `src/benchmark_core/datasets/data/`; the data itself is not part of this repository -- see section 6.
-- `--model`: Name of the model architecture to use: `light`, `medium`, `heavy` (every dataset has these) or one added in section 7. More than one model can be passed to test all combinations with the given optimizers (default: `['light']`).
-- `--optimizer`: Name of a built-in optimizer (e.g., `adam`, `sgd`, `cma-es`) or a file path to a custom optimizer python script. More than one optimizer can be passed for comparison (required).
-- `--max-gradients`: Stop condition for maximum number of gradient evaluations (default: 5000).
-- `--max-db-reaches`: Stop condition for maximum database reaches (optional).
-- `--max-epochs`: Stop condition for maximum number of epochs (optional).
-- `--batch-size`: Batch size for data loading (default: 32).
-- `--seed`: Random seed for reproducibility (default: 42).
-- `--plot`: Flag to generate benchmark plots after the run.
-- `--plot-dir`: Directory where plots will be saved (default: `reports/model_analysis`).
-
-## 4. Code Structure
+## 4. Files Structure
 
 ```text
 ├── README.md              <- The top-level README for developers using this project.
@@ -86,8 +88,7 @@ Add the `--plot` flag to generate comparison and performance plots. By default, 
 │   ├── csv/               <- Raw CSV files.
 │   ├── prepare/           <- prepare/<id>.py: prepare(df) -> (X, y) for each dataset.
 │   └── manifest.toml      <- Which datasets scripts/prepare_datasets.py builds.
-├── docs/                  <- Additional documentation.
-├── reports/               <- Generated metrics (CSV) and plots of benchmark runs.
+├── reports/               <- Generated metrics and plots, one folder per run
 ├── scripts/
 │   └── prepare_datasets.py <- Turns the raw data into the dataset files the engine discovers.
 ├── src/
@@ -98,7 +99,6 @@ Add the `--plot` flag to generate comparison and performance plots. By default, 
 │       ├── metrics/       <- Stop conditions, stop reasons and budget tracking.
 │       ├── optimization_engine/  <- CLI (run_benchmark), evaluator, runner, optimizer protocols, optimizers.
 │       ├── plotting/      <- Plot generation and analyzer modules.
-│       ├── run_result.py  <- result.json manifest of a finished run.
 │       ├── seeding.py     <- Random seeding of every run.
 │       └── custom_logging.py <- Training log written as CSV to reports/.
 ├── tests/                 <- Unit tests (pytest).
@@ -120,28 +120,25 @@ Add the `--plot` flag to generate comparison and performance plots. By default, 
 
 Every `<id>.npz` in `src/benchmark_core/datasets/data/` is a dataset: it becomes
 a `--dataset` choice and gets the networks of section 7, with nothing to
-register. The files hold the preprocessed arrays and are not part of this
-repository. `just prepare` writes them from the raw data, which is not publicly
-available and lives in the git-ignored `data/private/` folder:
+register. The .npz files hold the preprocessed numpy arrays.
 
 ```text
 data/private/
 ├── csv/            <- raw CSV files
-├── prepare/<id>.py <- prepare(df) -> (X, y)
+├── prepare/<id>.py <-  scripts for data preprocessing prepare(df) -> (X, y)
 └── manifest.toml   <- [datasets.<id>] csv = "file.csv"
 ```
 
-To add a dataset:
+How to add a new dataset ?
 
-1. Put the CSV in `csv/`, write `prepare/<id>.py` and add the id to
-   `manifest.toml`.
-2. Run `just prepare --only <id>`.
 
-`just prepare` standardises every feature (mean 0, standard deviation 1) and numbers the distinct label values as classes 0, 1, 2, ..., Missing labels are an error. Check the number of classes it
-prints.
+1. Put the CSV in `csv/`, write `prepare/<id>.py` and add the dataset name to dataset id mapping by putting in
+   `manifest.toml` [datasets.(dataset_id)]csv = (csv file name from csv folder)
+2. Run `uv run python scripts/prepare_datasets.py --only <id>`.
+
 
 A dataset that does not come from such a file (for example one that ships with
-a library) can be registered by hand. For `run_benchmark` / `just bench` to see it, add the
+a library) can be registered by hand. For `run_benchmark` to see it, add the
 registration at the end of `src/benchmark_core/datasets/__init__.py`, after
 the `discover()` call:
 

@@ -13,7 +13,7 @@ class Log:
 
         with open(self.output_file, mode="w", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["samples", "mini_batches", "gradients", "train_loss", "lr"])
+            writer.writerow(["mini_batches", "samples", "gradients", "train_loss"])
 
     def add_number_of_samples(self, num: int):
         self.number_of_samples += num
@@ -22,14 +22,13 @@ class Log:
     def add_gradients(self, count: int = 1):
         self.gradient_count += count
 
-    def log(self, train_loss: float, save_interval: int, learning_rate: float = "none"):
+    def log(self, train_loss: float, save_interval: int):
         self.records.append(
             (
-                self.number_of_samples,
                 self.number_of_mini_batches,
+                self.number_of_samples,
                 self.gradient_count,
                 train_loss,
-                learning_rate,
             )
         )
         if self.number_of_mini_batches % save_interval == 0:

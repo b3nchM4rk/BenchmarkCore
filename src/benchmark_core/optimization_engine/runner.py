@@ -11,7 +11,6 @@ TODO: 5. Plotting
 
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -144,7 +143,6 @@ class BenchmarkRunner:
         device: str | None = None,
         report_dir: str = "reports",
         verbose_ipc: bool = False,
-        run_timestamp: str | None = None,
     ):
         if dataset_name not in DATA_SETS:
             raise ValueError(f"Unknown dataset: {dataset_name}. Registered: {sorted(DATA_SETS)}")
@@ -159,7 +157,6 @@ class BenchmarkRunner:
         self.random_seed = random_seed
         self.log_interval = log_interval
         self.verbose_ipc = verbose_ipc
-        self.run_timestamp = run_timestamp or datetime.now().strftime("%Y%m%d-%H%M%S")
 
         self.report_dir: str = report_dir
         # Set device
@@ -229,10 +226,7 @@ class BenchmarkRunner:
         )
 
         log = Log(
-            output_file=(
-                f"benchmark-{Path(name).stem}-{self.model_name}-{self.dataset_name}"
-                f"-seed{self.random_seed}-{self.run_timestamp}.csv"
-            ),
+            output_file=f"{Path(name).stem}-{self.model_name}.csv",
             base_dir=self.report_dir,
         )
 

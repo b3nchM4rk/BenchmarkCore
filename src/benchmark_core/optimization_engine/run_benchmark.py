@@ -1,17 +1,3 @@
-"""
-Simple runner script with very basic argparse
-
-Usage:
-    python -m benchmark_core.optimization_engine.run_benchmark --dataset fashion_mnist --model light --optimizer my_optimizer
-    or: uv run -m benchmark_core.optimization_engine.run_benchmark --dataset fashion_mnist --model light --optimizer my_optimizer
-
-or with comparison and plotting:
-    python -m benchmark_core.optimization_engine.run_benchmark --dataset fashion_mnist --model light --optimizer adam sgd cma-es \
-        --max-epochs 10 --max-gradients 100000 --plot
-    or: uv run -m benchmark_core.optimization_engine.run_benchmark --dataset fashion_mnist --model light --optimizer adam sgd cma-es \
-        --max-epochs 10 --max-gradients 100000 --plot
-"""
-
 import argparse
 import sys
 from datetime import datetime
@@ -21,7 +7,13 @@ from benchmark_core.datasets import DATA_SETS
 from benchmark_core.optimization_engine import BenchmarkRunner, StopCondition
 from benchmark_core.optimization_engine.optimizers import BUILTIN_OPTIMIZERS
 from benchmark_core.plotting.benchmark_analyzer import BenchmarkAnalyzer
-from benchmark_core.run_result import RunResult
+
+
+def make_run_dir(first_optimizer: str, dataset: str, now: datetime, root: str | Path = "reports") -> Path:
+    base = f"{Path(first_optimizer).stem}-{dataset}-{now:%Y%m%d-%H%M%S-%f}"
+    run_dir = Path(root) / base
+    run_dir.mkdir(parents=True, exist_ok=True)
+    return run_dir
 
 
 def main():
@@ -51,14 +43,12 @@ def main():
         action="store_true",
         help="Generate benchmark plots after run",
     )
-    parser.add_argument("--task-id", default=None, help="Task id - outputs land in reports/task_<id>")
     parser.add_argument(
         "--verbose-ipc",
         action="store_true",
         help="Enable verbose IPC pipe and shared memory logging",
     )
     args = parser.parse_args()
-    report_dir = f"reports/task_{args.task_id}" if args.task_id else "reports"
     if not args.optimizer:
         parser.print_help()
         return
@@ -82,8 +72,8 @@ def main():
         max_steps=args.max_steps,
     )
 
+    run_dir = make_run_dir(args.optimizer[0], args.dataset, datetime.now())
     all_results = {}
-    run_timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
 
     for current_model in args.model:
         runner = BenchmarkRunner(
@@ -92,9 +82,8 @@ def main():
             stop_condition=stop_condition,
             batch_size=args.batch_size,
             random_seed=args.seed,
-            report_dir=report_dir,
+            report_dir=str(run_dir),
             verbose_ipc=args.verbose_ipc,
-            run_timestamp=run_timestamp,
         )
 
         model_results = runner.compare(optimizers)
@@ -105,15 +94,10 @@ def main():
             all_results[run_identifier] = result
 
     if args.plot:
-        analyzer = BenchmarkAnalyzer(output_dir=report_dir)
+        analyzer = BenchmarkAnalyzer(output_dir=str(run_dir))
         analyzer.plot_results(all_results)
 
-    # The numbers have to leave the node as a file: nothing on the cluster can
-    # reach the database, and the download phase is what writes the row.
-    if args.task_id and len(all_results) == 1:
-        result = next(iter(all_results.values()))
-        Path(report_dir).mkdir(parents=True, exist_ok=True)
-        RunResult.from_benchmark_result(result).write_manifest(Path(report_dir))
+    print(f"Results saved to: {run_dir}")
 
 
 if __name__ == "__main__":
