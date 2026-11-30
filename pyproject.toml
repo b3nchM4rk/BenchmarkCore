@@ -19,19 +19,16 @@ dependencies = [
 ]
 
 [dependency-groups]
-# Test tooling: a development dependency, not an opt-in feature of the package.
-ci = [
-    "pytest>=8",
+dev = [
+  "pytest>=8",
+  "ruff",
 ]
 
 [tool.ruff]
 line-length = 120
 target-version = "py311"
 extend-exclude = [
-    "reports",
-    "data",
-    "weights",
-    "downloads",
+    "reports"
 ]
 
 [tool.ruff.lint]

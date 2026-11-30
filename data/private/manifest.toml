@@ -1,6 +1,7 @@
 
-[datasets.mobile_price]
-csv = "mobile_price.csv"
-
 [datasets.student_performance]
 csv = "Student_performance_data _.csv"
+
+[datasets.credit_score]
+csv = "credit_score.csv"
+read_csv = { low_memory = false } # removing pandas warning

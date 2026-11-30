@@ -1,20 +1,3 @@
-"""Networks that fit any dataset, sized from the data itself.
-
-Every dataset gets these architectures without a file of its own: the input
-and output sizes come from the dataset file (feature count and the class count
-stored with it), so registering a dataset needs no model code.
-
-They expect standardised features (``just prepare`` writes them that way) and
-contain no batch normalisation: it behaves differently in train mode, which the
-evaluator uses only for gradients, so gradient-free optimizers would be given a
-different function.
-
-Every linear layer is initialised with Xavier-uniform weights and zero biases.
-The initialisation is the optimisation's starting point, so it is fixed rather
-than left to PyTorch's default; the runner seeds every run, so with one seed
-every optimizer starts from the same weights.
-"""
-
 from collections.abc import Callable
 
 import torch.nn as nn

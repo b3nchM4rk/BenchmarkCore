@@ -1,30 +1,3 @@
-"""Preprocess the raw datasets into the files the benchmark discovers.
-
-The raw data lives in a directory that is never committed (``data/private/`` by
-default):
-
-    csv/            raw CSV files
-    prepare/<id>.py ``prepare(df: pandas.DataFrame) -> (X, y)``
-    manifest.toml   which datasets exist
-
-``prepare`` returns numeric 2-D features, which are standardised here, and 1-D
-labels of any type: every distinct value becomes a class.
-
-Each dataset is written to ``src/benchmark_core/datasets/data/<id>.npz``, which
-is all it takes to register it.
-
-manifest.toml::
-
-    [datasets.ds01]
-    csv = "some_file.csv"
-    # optional: prepare = "ds01" (module in prepare/, defaults to the id)
-    # optional: read_csv = { sep = ";" }
-
-Usage:
-    uv run python scripts/prepare_datasets.py
-    uv run python scripts/prepare_datasets.py --only ds03
-"""
-
 import argparse
 import importlib.util
 import sys
