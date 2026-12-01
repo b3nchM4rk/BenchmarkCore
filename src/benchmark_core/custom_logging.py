@@ -4,9 +4,6 @@ import os
 
 class Log:
     def __init__(self, output_file: str = "train_log.csv", base_dir: str = "reports"):
-        self.number_of_samples: int = 0  # This IS database_reaches
-        self.number_of_mini_batches: int = 0
-        self.gradient_count: int = 0
         self.records = []
         os.makedirs(base_dir, exist_ok=True)
         self.output_file = os.path.join(base_dir, output_file)
@@ -15,23 +12,9 @@ class Log:
             writer = csv.writer(f)
             writer.writerow(["mini_batches", "samples", "gradients", "train_loss"])
 
-    def add_number_of_samples(self, num: int):
-        self.number_of_samples += num
-        self._increment_mini_batches()
-
-    def add_gradients(self, count: int = 1):
-        self.gradient_count += count
-
-    def log(self, train_loss: float, save_interval: int):
-        self.records.append(
-            (
-                self.number_of_mini_batches,
-                self.number_of_samples,
-                self.gradient_count,
-                train_loss,
-            )
-        )
-        if self.number_of_mini_batches % save_interval == 0:
+    def log(self, mini_batches: int, samples: int, gradients: int, train_loss: float, save_interval: int):
+        self.records.append((mini_batches, samples, gradients, train_loss))
+        if mini_batches % save_interval == 0:
             self.save_to_csv()
 
     def save_to_csv(self):
@@ -39,6 +22,3 @@ class Log:
             writer = csv.writer(f)
             writer.writerows(self.records)
         self.records.clear()
-
-    def _increment_mini_batches(self):
-        self.number_of_mini_batches += 1

@@ -302,8 +302,13 @@ class BenchmarkRunner:
                     epoch_total += targets.size(0)
 
                     # Log periodically
-                    log.add_number_of_samples(targets.size(0))
-                    log.log(round(loss.item(), 4), self.log_interval)
+                    log.log(
+                        mini_batches=step_count,
+                        samples=database_reaches,
+                        gradients=gradient_count,
+                        train_loss=round(loss.item(), 4),
+                        save_interval=self.log_interval,
+                    )
 
                     if converged:
                         stop_reason = StopReason.OPTIMIZER_CONVERGED

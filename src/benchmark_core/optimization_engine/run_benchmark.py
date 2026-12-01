@@ -3,6 +3,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import yaml
+
 from benchmark_core.datasets import DATA_SETS
 from benchmark_core.optimization_engine import BenchmarkRunner, StopCondition
 from benchmark_core.optimization_engine.optimizers import BUILTIN_OPTIMIZERS
@@ -14,6 +16,24 @@ def make_run_dir(first_optimizer: str, dataset: str, now: datetime, root: str | 
     run_dir = Path(root) / base
     run_dir.mkdir(parents=True, exist_ok=True)
     return run_dir
+
+
+def write_run_config(run_dir: Path, args: argparse.Namespace, optimizers: dict, argv: list[str], now: datetime) -> Path:
+    optimizer_specs = {
+        name: {"implementation": impl if isinstance(impl, str) else impl.__name__, "params": dict(params)}
+        for name, (impl, params) in optimizers.items()
+    }
+
+    config = {
+        "command": ["python", "-m", __spec__.name, *argv[1:]],
+        "started_at": now.isoformat(timespec="seconds"),
+        "args": vars(args),
+        "optimizers": optimizer_specs,
+    }
+    path = run_dir / "config.yaml"
+    with path.open("w", encoding="utf-8") as f:
+        yaml.safe_dump(config, f, sort_keys=False)
+    return path
 
 
 def main():
@@ -35,7 +55,7 @@ def main():
     parser.add_argument("--max-gradients", type=int, default=None)
     parser.add_argument("--max-db-reaches", type=int, default=None)
     parser.add_argument("--max-epochs", type=int, default=None)
-    parser.add_argument("--max-steps",type=int,default=None)
+    parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
@@ -72,7 +92,10 @@ def main():
         max_steps=args.max_steps,
     )
 
-    run_dir = make_run_dir(args.optimizer[0], args.dataset, datetime.now())
+    now = datetime.now()
+    run_dir = make_run_dir(args.optimizer[0], args.dataset, now)
+    # saving configuration from cli to yaml file
+    write_run_config(run_dir, args, optimizers, sys.argv, now)
     all_results = {}
 
     for current_model in args.model:
