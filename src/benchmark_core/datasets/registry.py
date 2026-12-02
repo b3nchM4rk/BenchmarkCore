@@ -1,14 +1,3 @@
-"""Finds the dataset files and registers them with their networks.
-
-Adding a dataset means dropping its ``<id>.npz`` into ``DATA_DIR``: the id
-becomes the ``--dataset`` choice, its data loads from the file and every
-preset network (plus any ``networks/custom/<id>.py``) fits it.
-
-Discovery only lists files. A dataset is read the first time it is used, in
-``BenchmarkRunner.__init__``, so a run loads the one it needs and the spawned
-optimizer process, which imports this module too, loads none.
-"""
-
 import importlib
 import importlib.util
 from collections.abc import Callable

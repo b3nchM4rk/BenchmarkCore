@@ -1,10 +1,10 @@
 import numpy as np
 
 from benchmark_core.optimization_engine.evaluator import ModelEvaluator
-from benchmark_core.optimization_engine.optimizer_protocols.benchmark_optimizer import BenchmarkOptimizer
+from benchmark_core.optimization_engine.optimizer_protocols.numpy_benchmark_optimizer import NumpyBenchmarkOptimizer
 
 
-class ExampleGradientOptimizer(BenchmarkOptimizer):
+class ExampleGradientOptimizer(NumpyBenchmarkOptimizer):
     """Example: Simple gradient descent"""
 
     def __init__(self, initial_params: np.ndarray, lr: float = 0.01, **config):

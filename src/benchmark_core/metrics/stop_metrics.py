@@ -6,8 +6,7 @@ from enum import Enum, auto
 class StopReason(Enum):
     """Why a run ended.
 
-    The `stop_reason_t` database type mirrors these names, so a member added
-    here needs a migration to go with it.
+    The `stop_reason_t` database type mirrors these names, so a member added here needs a migration to go with it.
     """
 
     GRADIENT_LIMIT = auto()

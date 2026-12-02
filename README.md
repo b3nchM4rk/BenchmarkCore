@@ -1,8 +1,14 @@
-# 1. Overview
+# OptiMark-Core
 
-This repository contains a benchmark suite for testing, comparing, and analyzing various optimization algorithms (e.g., Adam, SGD, CMA-ES, Differential Evolution) on different datasets and neural network models using PyTorch.
-The framework tracks metrics like gradient evaluations, database reaches, and standard loss/accuracy over time, providing a comprehensive toolkit to evaluate the efficiency and convergence of both gradient-based and gradient-free optimizers.
-It is designed to be modular and independent dependency-wise, which yields simple addition of custom optimization algorithms, new datasets, and seamless swapping of neural network architectures for cross-comparison.
+## 1. Overview
+
+This repository contains a local benchmark suite for testing, comparing, and analyzing optimization algorithms on
+neural network training. You write an optimizer as a single NumPy class with a `step` method, and the benchmark runs it
+next to built-in baselines (Adam, SGD, CMA-ES, Differential Evolution and others) on the same datasets, models and
+budgets. Gradient-based and gradient-free optimizers are measured the same way: gradient evaluations, database reaches,
+loss and accuracy over time.
+The suite is modular, so adding custom optimization algorithms and new datasets, or swapping neural network
+architectures, takes a single file each.
 
 ## 2. Installation
 
@@ -19,21 +25,23 @@ To get started with this project, follow these steps:
 
    Using **uv** (recommended):
    ```sh
-   uv sync               # core dependencies
+   uv sync               # core dependencies (NumPy optimizers, CPU)
+   uv sync --extra gpu   # + CuPy optimizers (NVIDIA GPU, CUDA 13)
    ```
 
-   Using **pip**:
+   Using **pip** (Python 3.11+):
    ```sh
    python -m venv .venv
    source .venv/bin/activate   # Linux/macOS
    .venv\Scripts\activate      # Windows
 
    pip install -e .            # core dependencies
+   pip install -e ".[gpu]"     # + CuPy optimizers
    ```
 
 ## 3. Getting started
 
-You can run benchmarks using the `src.benchmark_core.optimization_engine.run_benchmark` module.
+You can run benchmarks using the `benchmark_core.optimization_engine.run_benchmark` module.
 
 examples:
 
@@ -42,100 +50,159 @@ uv run -m benchmark_core.optimization_engine.run_benchmark --dataset student_per
 ```
 
 ```sh
-uv run -m benchmark_core.optimization_engine.run_benchmark 
-    --dataset credit_score 
-    --model light medium 
-    --optimizer numpy_adam numpy_sgd_momentum numpy_cma-es 
-    --max-epochs 20 
-    --max-db-reaches 500000 
-    --max-gradients 10000 
-    --batch-size 64 
-    --seed 123 
+uv run -m benchmark_core.optimization_engine.run_benchmark \
+    --dataset credit_score \
+    --model credit_score_light credit_score_medium \
+    --optimizer numpy_adam numpy_sgd_momentum numpy_cma-es \
+    --max-epochs 20 \
+    --max-db-reaches 500000 \
+    --batch-size 64 \
+    --seed 123 \
     --plot
 ```
 
+In PowerShell, use `` ` `` instead of `\` at the end of each line.
+
+Each optimizer is run on each model passed to `--model`. For a given model, all optimizers start from the same initial
+weights and see the data in the same order.
+
 ### Arguments
-To check all possible argument please run
-```
+
+To check all possible arguments please run
+```sh
 uv run -m benchmark_core.optimization_engine.run_benchmark --help
 ```
-output:
-  -h, --help            
-  --dataset {credit_score,student_performance}
-  --model MODEL [MODEL ...]
-                        Model architecture(s) to use (default: ['light'])
-  --optimizer OPTIMIZER [OPTIMIZER ...]
-                        Path to custom optimizer file or builtin name
-  --max-gradients MAX_GRADIENTS
-  --max-db-reaches MAX_DB_REACHES
-  --max-epochs MAX_EPOCHS
-  --max-steps MAX_STEPS
-  --batch-size BATCH_SIZE
-  --seed SEED
-  --plot                Add the `--plot` flag to generate comparison and performance plots, saved in the run's folder.
-  --verbose-ipc         Enable verbose IPC pipe and shared memory logging
 
-Every run gets its own folder `reports/<first optimizer>-<dataset>-<YYYYMMDD-HHMMSS-microseconds>/` with one CSV of
-metrics per optimizer and model (`<optimizer>-<model>.csv`) and, with `--plot`, the comparison plots.
+| Argument | Default | |
+|---|---|---|
+| `--dataset` | required | `credit_score` or `student_performance` |
+| `--optimizer` | required | one or more built-in names, or paths to custom optimizer files |
+| `--model` | `light` | one or more model architectures for the dataset |
+| `--max-epochs` | | stop after N passes over the dataset |
+| `--max-db-reaches` | | stop after N samples processed |
+| `--max-steps` | | stop after N mini-batches |
+| `--max-gradients` | | stop after N gradient computations |
+| `--batch-size` | `32` | |
+| `--seed` | `42` | |
+| `--plot` | off | generate comparison and performance plots, saved in the run's folder |
+| `--verbose-ipc` | off | enable verbose IPC pipe and shared memory logging |
 
+At least one stop condition is required. `--max-gradients` never stops a gradient-free optimizer, so it has to be
+combined with one of the others.
 
+Every run gets its own folder `reports/<first optimizer>-<dataset>-<YYYYMMDD-HHMMSS-microseconds>/` with `config.yaml`
+(the full configuration of the run), one CSV of metrics per optimizer and model (`<optimizer>-<model>.csv`) and, with
+`--plot`, the comparison plots.
+
+### Available datasets, models and optimizers
+
+| `--dataset` | Samples | Features | Classes |
+|---|---|---|---|
+| `credit_score` | 100 000 | 47 | 3 |
+| `student_performance` | 2 392 | 12 | 5 |
+
+**Models:** every dataset gets the presets `light` (32), `medium` (64-64) and `heavy` (128-128-64), see section 7.
+Each dataset also has its own: `credit_score_light|medium|heavy` and `student_performance_light|medium|heavy`. An
+unknown name prints the list of available ones.
+
+**Optimizers:** `numpy_adam`, `numpy_adamw`, `numpy_lion`, `numpy_rmsprop`, `numpy_sgd`, `numpy_sgd_momentum`,
+`numpy_cma-es`, `numpy_de`, `numpy_des`. With CuPy installed, the same set is also available on GPU without the
+`numpy_` prefix. Their hyperparameters are in `optimizers/registry.py`.
 
 ## 4. Files Structure
 
 ```text
-├── README.md              <- The top-level README for developers using this project.
-├── data/private/          <- Raw datasets, never committed (git-ignored).
-│   ├── csv/               <- Raw CSV files.
-│   ├── prepare/           <- prepare/<id>.py: prepare(df) -> (X, y) for each dataset.
-│   └── manifest.toml      <- Which datasets scripts/prepare_datasets.py builds.
-├── reports/               <- Generated metrics and plots, one folder per run
+├── data/private/           <- Raw datasets: CSV files, preparation scripts and manifest.toml (section 6).
+├── reports/                <- Generated metrics and plots, one folder per run.
 ├── scripts/
 │   └── prepare_datasets.py <- Turns the raw data into the dataset files the engine discovers.
-├── src/
-│   └── benchmark_core/    <- The engine.
-│       ├── datasets/      <- Registry: discovers the dataset files in datasets/data/.
-│       ├── dataset_files.py <- Reading and writing a dataset file.
-│       ├── networks/      <- Preset networks for every dataset, custom/ for per-dataset ones.
-│       ├── metrics/       <- Stop conditions, stop reasons and budget tracking.
-│       ├── optimization_engine/  <- CLI (run_benchmark), evaluator, runner, optimizer protocols, optimizers.
-│       ├── plotting/      <- Plot generation and analyzer modules.
-│       ├── seeding.py     <- Random seeding of every run.
-│       └── custom_logging.py <- Training log written as CSV to reports/.
-├── tests/                 <- Unit tests (pytest).
-└── pyproject.toml         <- Project metadata, dependencies, and tool configuration.
+└── src/benchmark_core/
+    ├── datasets/data/      <- One <id>.npz file per dataset.
+    ├── networks/           <- Preset networks for every dataset, custom/ for per-dataset ones.
+    └── optimization_engine/
+        ├── optimizer_protocols/ <- Base classes for optimizers, with two minimal examples.
+        └── optimizers/
+            ├── numpy/, cupy/    <- Built-in optimizers. (PUT YOUR CUSTOM OPTIMIZER HERE)
+            ├── registry.py      <- Names available to --optimizer.
+            └── validation/      <- verify_optimizer: checks a new optimizer file.
 ```
 
 ## 5. Adding a New Optimizer
 
-1. Create a new python script inside `src/benchmark_core/optimization_engine/optimizers/numpy/` (or `cupy/`, e.g., `my_optimizer_adapter.py`).
-2. Create your optimizer class inheriting from `benchmark_core.optimization_engine.optimizer_protocols.NumpyBenchmarkOptimizer`, or from `BenchmarkOptimizer` to declare the array backend yourself.
+1. Create a new python script inside `src/benchmark_core/optimization_engine/optimizers/numpy/` (or `cupy/`, e.g., `my_optimizer.py`).
+2. Create your optimizer class inheriting from `benchmark_core.optimization_engine.optimizer_protocols.NumpyBenchmarkOptimizer`
+   (or `CupyBenchmarkOptimizer`). The model's parameters arrive as a flat NumPy (CuPy) vector in `self.params`.
 3. Implement the `step(self, evaluator: ModelEvaluator) -> bool` method.
-    - Inside `step()`, you can call `evaluator.evaluate_with_grad()` or `evaluator.evaluate()` depending on whether your optimizer needs gradients.
-    - Update `self.params` and finally call `evaluator.set_params(self.params)`.
+    - Inside `step()`, you can call `evaluator.evaluate_with_grad(params)`, `evaluator.grad(params)` or
+      `evaluator.evaluate(params)` depending on whether your optimizer needs gradients.
+    - Update `self.params`.
     - Return `True` if the optimizer has converged, `False` otherwise.
-4. Add your new optimizer to the `BUILTIN_OPTIMIZERS` registry located in `src/benchmark_core/optimization_engine/optimizers/registry.py`. A CuPy optimizer belongs in the block that is skipped where CuPy does not load, so that a CPU-only host keeps the NumPy entries.
-    - *Alternatively, you can test it directly without registering by passing the path to the file using `--optimizer path/to/my_optimizer_adapter.py`*.
+
+   ```python
+   from benchmark_core.optimization_engine.optimizer_protocols import NumpyBenchmarkOptimizer
+
+
+   class MySGD(NumpyBenchmarkOptimizer):
+       def __init__(self, initial_params, lr=0.01, **config):
+           super().__init__(initial_params, lr=lr, **config)
+           self.lr = lr
+
+       def step(self, evaluator) -> bool:
+           loss, grad = evaluator.evaluate_with_grad(self.params)
+           self.params = self.params - self.lr * grad
+           return False
+   ```
+
+4. Add your new optimizer to the `BUILTIN_OPTIMIZERS` registry located in `src/benchmark_core/optimization_engine/optimizers/registry.py`,
+   together with its hyperparameters, e.g. `"numpy_my_sgd": (MySGD, {"lr": 0.01})`. A CuPy optimizer belongs in the
+   block that is skipped where CuPy does not load, so that a CPU-only host keeps the NumPy entries.
+    - *Alternatively, you can test it directly without registering by passing the path to the file using
+      `--optimizer path/to/my_optimizer.py`. The file should contain one optimizer class, which is created with its
+      default arguments.*
+5. Check the file before benchmarking it:
+
+   ```sh
+   uv run -m benchmark_core.optimization_engine.optimizers.validation.verify_optimizer path/to/my_optimizer.py
+   ```
+
+### What gets counted
+
+- Every evaluator call runs on the next mini-batch and counts as one step and `batch_size` database reaches.
+  `evaluate_with_grad` and `grad` also count one gradient. A population method that evaluates 20 candidates per
+  `step` uses 20 mini-batches.
+- Stop conditions are checked between evaluator calls. When one is reached, the optimizer is stopped, even in the
+  middle of `step`.
+- The logged loss and accuracy are computed for the parameters of the latest evaluator call. For gradient methods
+  these are the updated weights. For population methods they are the candidate being evaluated, not the best one so far.
+- The optimizer runs in a separate process, so its file has to import cleanly on its own.
 
 ## 6. Adding a New Dataset
 
 Every `<id>.npz` in `src/benchmark_core/datasets/data/` is a dataset: it becomes
 a `--dataset` choice and gets the networks of section 7, with nothing to
-register. The .npz files hold the preprocessed numpy arrays.
+register. The .npz files hold the preprocessed numpy arrays and are built from the raw data in `data/private/`:
 
 ```text
 data/private/
 ├── csv/            <- raw CSV files
-├── prepare/<id>.py <-  scripts for data preprocessing prepare(df) -> (X, y)
+├── prepare/<id>.py <- scripts for data preprocessing: prepare(df) -> (X, y)
 └── manifest.toml   <- [datasets.<id>] csv = "file.csv"
 ```
 
-How to add a new dataset ?
+How to add a new dataset?
 
+1. Put the CSV in `csv/`, write `prepare/<id>.py` and add the dataset to `manifest.toml`:
 
-1. Put the CSV in `csv/`, write `prepare/<id>.py` and add the dataset name to dataset id mapping by putting in
-   `manifest.toml` [datasets.(dataset_id)]csv = (csv file name from csv folder)
+   ```toml
+   [datasets.my_dataset]
+   csv = "my_file.csv"
+   read_csv = { sep = ";" }   # optional, passed to pandas.read_csv
+   ```
+
 2. Run `uv run python scripts/prepare_datasets.py --only <id>`.
 
+The script standardises every feature (mean 0, standard deviation 1) and numbers the label values as classes 0, 1, 2, ...
+Check the number of classes it prints. Dataset ids may use letters, digits, `-` and `_`.
 
 A dataset that does not come from such a file (for example one that ships with
 a library) can be registered by hand. For `run_benchmark` to see it, add the
@@ -149,8 +216,7 @@ MODELS["my_dataset"] = {"light": MyNetwork}  # callables taking no arguments
 ```
 
 `--model` defaults to `light`, so register a model under that name or pass
-`--model` explicitly. Registering anywhere else, in a script of your own, only
-works when that script builds the `BenchmarkRunner` itself: the CLI never runs it.
+`--model` explicitly.
 
 ## 7. Configuring Model Architectures for a Dataset
 
@@ -163,15 +229,26 @@ To add an architecture for one dataset, create
 `src/benchmark_core/networks/custom/<id>.py`:
 
 ```python
-import torch.nn as nn
+from benchmark_core.networks.presets import mlp
 
 MODELS = {
-    "wide": lambda n_features, n_classes: nn.Sequential(
-        nn.Linear(n_features, 256), nn.ReLU(), nn.Linear(256, n_classes)
-    ),
+    "wide": lambda n_features, n_classes: mlp(n_features, n_classes, (256,)),
 }
 ```
 
 It is picked up by its file name and selected with
-`--dataset <id> --model wide`. Reusing a preset's name replaces that preset for
-the dataset.
+`--dataset <id> --model wide`. Any `nn.Module` works; `mlp(...)` builds one like the presets. Reusing a preset's name
+replaces that preset for the dataset.
+
+## 8. Development
+
+```sh
+uv run pytest tests
+uv run ruff check .
+```
+
+## 9. Poster
+
+OptiMark was presented at ML in PL 2026.
+
+<img src="docs/poster.png" alt="ML in PL 2026 poster" width="50%">
